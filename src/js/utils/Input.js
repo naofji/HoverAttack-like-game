@@ -37,6 +37,10 @@ export class Input {
         // e.code だと JIS キーボードの「+」が Semicolon になり US 配列と食い違う。
         this.pressedChars = new Set();
 
+        // フォーカスを失ったとき（_releaseAll）に呼ぶ。Game がプレイ中ならポーズに入れる。
+        // Input はゲームの状態を知らない層なので、何をするかは呼ぶ側に任せる
+        this.onFocusLost = null;
+
         this._setupListeners();
     }
 
@@ -115,10 +119,31 @@ export class Input {
         // true のまま固まり、撃ちっぱなしになる上 isLeftClickPressed()
         // が二度と立たなくなる（グレネード投擲やクリックで進む画面が
         // 全部死ぬ）。blur で強制的に離した状態に戻す。
-        window.addEventListener('blur', () => {
-            this.mouse.left = false;
-            this.mouse.right = false;
+        //
+        // キーボードも同じ穴がある。keyup はフォーカスを持つアプリへ送られるので、
+        // 移動キーを押したまま他のアプリへフォーカスを取られ、そこで離すと
+        // keys[...] が true のまま残り、自機が横へ流れ続けた（Windows で別の
+        // タスクが前面に出たときに実際に発生）。マウスと一緒に全部離した扱いにする。
+        //
+        // タブの切り替えは多くのブラウザで blur も出すが、出ない組み合わせに
+        // 備えて「ページが隠れた」でも同じことをする（2回呼ばれても害はない）。
+        window.addEventListener('blur', () => this._releaseAll());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') this._releaseAll();
         });
+    }
+
+    /**
+     * 押されている入力を全部離した扱いにし、onFocusLost を呼ぶ。
+     * フォーカスを失ったあとの keyup / mouseup は届かないので、ここで消すしかない。
+     * prevKeys は触らない — 戻ってから押し直したときに isKeyPressed() が
+     * 立つかどうかは keys 側だけで決まる（keys が false なら押し始めにならない）。
+     */
+    _releaseAll() {
+        this.keys = {};
+        this.mouse.left = false;
+        this.mouse.right = false;
+        if (this.onFocusLost) this.onFocusLost();
     }
 
     /**

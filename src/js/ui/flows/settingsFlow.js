@@ -35,6 +35,17 @@ export const SettingsFlow = {
         audioManager.stopLoopingSe();
     },
 
+    /**
+     * ブラウザがフォーカスを失ったら（Input の onFocusLost から呼ばれる）、
+     * プレイ中ならポーズ（設定画面）に入れる。キーは Input 側で離した扱いに
+     * なっているので止まるだけなら要らないが、他のアプリを触っている間も
+     * 敵に撃たれ続けるのを避ける。戻ったら P / Escape でいつもどおり再開できる。
+     * プレイ中以外（タイトル・ランキング等）は何もしない — 止めるものが無い。
+     */
+    _pauseOnFocusLost() {
+        if (this.gameState === 'playing') this._openSettings('playing');
+    },
+
     /** 設定画面を閉じて元の状態へ戻る。 */
     _closeSettings() {
         this.gameState = this.settingsReturnTo || 'title';

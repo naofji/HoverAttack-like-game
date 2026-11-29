@@ -191,6 +191,8 @@ export const Game = {
         console.log('Hover Attack v1.0 Initializing...');
 
         this.input = new Input(this.canvas);
+        // 他のアプリへフォーカスを取られたらポーズに入れる（キーの解放は Input 側）
+        this.input.onFocusLost = () => this._pauseOnFocusLost();
 
         // Weekly deterministic seed: same ISO week => same stages for everyone.
         this.week = getCurrentWeek();
