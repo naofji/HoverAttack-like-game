@@ -215,7 +215,11 @@ export const PlayerCollision = {
                             this.stunTimer = PLAYER_STUN_DURATION;
                         }
                         this.onGround = true;
-                        this.walkFrame = 2; // Reset to standing straight
+                        // 歩きの姿勢（walkFrame）はここで直立に戻さない。甲板には足元の探り（地形の
+                        // _probeFeet）が無いので、乗っている間は重力で沈むたび毎フレームここを通る。
+                        // 以前は戻していたため、A/D で甲板を歩いても姿勢が4フレームに1回しか進まず
+                        // 滑って見えた（記録すると 2223 の繰り返し）。空中にいた間は
+                        // _updateWalkAnimation が直立にしているので、本当の着地では戻す必要が無い
                         this.vy = 0;
                     }
                 }
@@ -273,7 +277,7 @@ export const PlayerCollision = {
                             continue;
                         }
                         this.onGround = true;
-                        this.walkFrame = 2;
+                        // 母艦の甲板（_landOnCarrier）と同じ理由で歩きの姿勢は戻さない。敵の頭の上を歩いたとき滑って見える
                         this.vy = 0;
                         break; // Landed on one enemy, no need to check others
                     }
